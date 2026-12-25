@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: '1、ImmortalWrt 版本（latest 自动解析最新稳定 tag；ophub 内核按版本主线自动匹配）'
+        description: '1、ImmortalWrt 版本'
         required: true
         default: 'latest'
         type: choice
@@ -23,23 +23,152 @@ on:
           - official
           - ophub
       image_url:
-        description: '3、官方设备：在 https://firmware-selector.immortalwrt.org 右键任意下载映像复制链接粘贴（仅 device_type=official 填写）'
+        description: '3、官方设备：在 https://firmware-selector.immortalwrt.org选好设备，把任意固件下载地址粘贴进来'
         required: false
         default: ''
         type: string
       ophub_board:
-        description: '4、ophub 板型 ID（仅 device_type=ophub 填写，见 ophub model_database.conf 的 BOARD 列）'
+        description: '4、ophub 板型 ID（仅 device_type=ophub 填写'
         required: false
         default: 's905l3a'
         type: choice
         options:
-          - s905l3a
-          - s905l3a-cm311
-          - s905l3a-m401a
+          - a311d
+          - a311d-oes
+          - ai3399-c
+          - aio-3399b
+          - aio-3399c
+          - aio-3399c-ai
+          - alark35-3500
+          - anas3035
+          - bdkj-bd-one
+          - bdy-g18-pro
+          - bdy-g98
+          - beikeyun
+          - boca-tcn100
+          - boca-tcn200
+          - bt-1000m
+          - bt-100m
+          - cd1000
+          - chainedbox
+          - cm3588-nas
+          - crrc
+          - cx3566-z
+          - dc-a588
+          - dg-nas-lite
+          - dg-tn3568
+          - dg3399
+          - dlfr100
+          - e20c
+          - e25
+          - eaidk-610
+          - easepi-a2
+          - easepi-r2
+          - elfboard-elf2
+          - emb3531
+          - fine3399
+          - firefly-itx-3588j
+          - firefly-jd4
+          - firefly-rk3399
+          - fmx1-pro
+          - fmx1-pro-b
+          - gea-6319
+          - gzpeite-p01
+          - h28k
+          - h339pc
+          - h618-ai-douhe
+          - h618-devboard
+          - h66k
+          - h68k
+          - h69k
+          - h88k
+          - h88k-v3
+          - h96-max-m2
+          - h96-tvbox
+          - hd9901
+          - hk1-rbox-k8s
+          - houzzkit-f1
+          - hs530r
+          - ht2
+          - hugsun-x99
+          - indiedroid-nova
+          - ipc-r
+          - jp-tvbox
+          - kickpi-k11c-v12
+          - king3399
+          - kylin3399
+          - lckfb-tspi
+          - lckfb-tspi-3m
+          - lckfb-tspi-4m
+          - leez
+          - lubancat-1
+          - lubancat-2
+          - lubancat-3
+          - lubancat-4
+          - lubancat-5
+          - lx-r3s
+          - lyt-t68m
+          - lz-d3568
+          - lz-d3588
+          - lz-k3568
+          - lzk4
+          - md1000
+          - mrkaio-m68s
+          - mytv-net1
+          - nanopc-t4
+          - nanopc-t6
+          - nanopi-m5
+          - nanopi-r5c
+          - nanopi-r5s
+          - nanopi-som
+          - nsy-g16-plus
+          - nsy-g68-plus
+          - orangepi-3b
+          - orangepi-5-plus
+          - orangepi-5-pro
+          - orangepi-5-ultra
+          - orangepi-5b
+          - orangepi-zero3
+          - painet-p3
+          - painet-p5
+          - panther-x2
+          - photonicat
+          - quarkpi-ca2
+          - r66s
+          - r68s
+          - recomputer-rk3576-devkit
+          - renegade-rk3328
+          - rk3318-box
+          - roceos-k40pro
+          - rock-3a
+          - rock-3b
+          - rock-3c
+          - rock-5-itx
+          - rock5b
+          - rock5c
+          - ruisen-box
+          - s905
+          - s905-beelink-mini
+          - s905-mxqpro-plus
+          - s905d
+          - s905d-ki-pro
+          - s905d-n1-thresh
+          - s905d-sml5442tw
+          - s905d3-khadas-vim3l
+          - s905l
+          - s905l-aurora-1s
+          - s905l-b860av21u
+          - s905l-mg101
+          - s905l2
+          - s905l2-e900v21e
+          - s905l2-wojia
           - s905l3
           - s905l3-cm211
           - s905l3-unt400g1
           - s905l3-unt402a
+          - s905l3a
+          - s905l3a-cm311
+          - s905l3a-m401a
           - s905l3b
           - s905l3b-e900v21d
           - s905l3b-e900v22d
@@ -49,8 +178,122 @@ on:
           - s905l3b-rg020et-ca
           - s905l3b-ty1612
           - s905l3b-unt403a
+          - s905lb-ipbs9505
+          - s905lb-q96-mini
+          - s905lb-r3300l
+          - s905mb
+          - s905w
+          - s905w-w95
+          - s905w-x96-mini
+          - s905w-x96w
+          - s905w2-x98mini
+          - s905x
+          - s905x-b860h
+          - s905x-nexbox-a95x
+          - s905x-t95
+          - s905x-tbee
+          - s905x-tx9
+          - s905x2
+          - s905x2-b860h-v5
+          - s905x2-hg680fj
+          - s905x2-km3
+          - s905x2-w103d
+          - s905x2-x96max-2g
+          - s905x3
+          - s905x3-2101
+          - s905x3-a100
+          - s905x3-a95xf3
+          - s905x3-a95xf3-gb
+          - s905x3-b
+          - s905x3-h96max
+          - s905x3-h96max-oc
+          - s905x3-hk1
+          - s905x3-hk1-oc
+          - s905x3-ip1001m
+          - s905x3-q1
+          - s905x3-q2
+          - s905x3-tox1
+          - s905x3-tx3
+          - s905x3-tx3-bz
+          - s905x3-tx3-bz-oc
+          - s905x3-tx3-oc
+          - s905x3-ugoosx3
+          - s905x3-ugoosx3-oc
+          - s905x3-whale
+          - s905x3-x88-pro-x3
+          - s905x3-x96air
+          - s905x3-x96air-gb
+          - s905x3-x96max
+          - s905x3-x96max-oc
+          - s905x3-yzd-s18
+          - s912
+          - s912-h96pro-plus
+          - s912-m8s-pro
+          - s912-nexbox-a1
+          - s912-nexbox-a2
+          - s912-onecloudpro
+          - s912-onecloudpro-2
+          - s912-phicomm-t1
+          - s912-t95z-plus
+          - s912-tx8-max
+          - s912-tx9-pro-2g
+          - s912-tx9-pro-3g
+          - s912-x92
+          - s912-zyxq-fake
+          - s922x
+          - s922x-ct2000
+          - s922x-gtking
+          - s922x-gtkingpro-h
+          - s922x-odroid-n2
+          - s922x-oes-plus
+          - s922x-reva
+          - s922x-ugoos-am6
+          - seewo-sv21
+          - seewo-sv50
+          - smart-am40
+          - smart-am60
+          - station-m1
+          - station-m2
+          - station-p2
+          - sv-33a6x
+          - sv-33a6x-vpu
+          - sw799
+          - swan1-w28
+          - sz3390
+          - tanix-tx6
+          - taram
+          - tb-ls3399
+          - tn3399
+          - torder-r10d
+          - tpm312
+          - tps781
+          - tqc-a01
+          - tvi3315a
+          - vontar-h618
+          - vplus
+          - w152d
+          - wocyber-a3
+          - wxy-oect
+          - wxy-oect-mod
+          - x88pro13
+          - x88pro20
+          - x96-max-plus-ultra
+          - x98h
+          - x98h-100mb
+          - xiaobao
+          - xingyicloud
+          - ydzy-box
+          - youyeetoo-r1-v3
+          - youyeetoo-yy3568
+          - youyeetoo-yy3588
+          - yskj
+          - z93a
+          - zcube1-max
+          - zk-r39a
+          - ztl-a568
+          - zysj
       rootfs_size:
-        description: '5、rootfs 分区大小 MB（两分支统一下限 1024；选 custom 时填下一项）'
+        description: '5、rootfs 分区大小 MB'
         required: true
         default: '1024'
         type: choice
@@ -60,12 +303,12 @@ on:
           - '4096'
           - custom
       custom_rootfs_size:
-        description: '6、自定义 rootfs 大小 MB（仅 rootfs_size=custom 填写，范围 1024-16384）'
+        description: '6、自定义 rootfs 大小 MB（仅 rootfs_size=custom 填写）'
         required: false
         default: ''
         type: string
       network_settings:
-        description: '7、初始网络模式（static 时填写下方管理 IP 与默认网关；dhcp 时忽略）'
+        description: '7、初始网络模式'
         required: true
         default: 'dhcp'
         type: choice
@@ -75,12 +318,12 @@ on:
       ipaddr:
         description: '8、管理 IP（network_settings=static 时必填）'
         required: true
-        default: '192.168.5.88'
+        default: '192.168.1.1'
         type: string
       gateway:
         description: '9、默认网关（network_settings=static 时必填）'
         required: true
-        default: '192.168.5.1'
+        default: '192.168.1.1'
         type: string
 
 permissions:

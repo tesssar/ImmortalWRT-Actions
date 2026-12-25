@@ -20,8 +20,8 @@
 | `rootfs_size` | `1024` / `2048` / `4096` / `custom`，单位 MB，下限 1024（ophub 硬性要求） |
 | `custom_rootfs_size` | 仅 `custom` 填写，整数 1024–16384 |
 | `network_settings` | `static` / `dhcp`，默认 `dhcp` |
-| `ipaddr` | 管理 IP，`static` 时生效，默认 `192.168.5.88` |
-| `gateway` | 默认网关，`static` 时生效，默认 `192.168.5.1` |
+| `ipaddr` | 管理 IP，`static` 时生效，默认 `192.168.1.1` |
+| `gateway` | 默认网关，`static` 时生效，默认 `192.168.1.1` |
 
 完成后固件同时上传为 Artifact 与 Release，自动保留最近 8 个 Release。
 
