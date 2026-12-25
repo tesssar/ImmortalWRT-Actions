@@ -503,7 +503,16 @@ jobs:
         tar --use-compress-program=unzstd -xf imagebuilder.tar.zst
         mv immortalwrt-imagebuilder-* imagebuilder
 
-        MAKE_ARGS=(image "PROFILE=${DEVICE_PROFILE}" "FILES=${GITHUB_WORKSPACE}/custom-files" "EXTRA_IMAGE_NAME=${FINAL_SIZE}m-${NETWORK_SETTINGS}")
+        # ImageBuilder 的 make image 不读取 .config 中已选中的 CONFIG_PACKAGE_*=y，
+        # 默认只经 default-settings-chn 带入 luci-i18n-base-zh-cn；补齐官方固件其余中文语言包，
+        # 并预装与 ImmortalWrt-Builder 一致的 bash 与 luci-app-diskman
+        MAKE_ARGS=(
+          image
+          "PROFILE=${DEVICE_PROFILE}"
+          "FILES=${GITHUB_WORKSPACE}/custom-files"
+          "PACKAGES=luci-i18n-package-manager-zh-cn luci-i18n-firewall-zh-cn luci-i18n-cpufreq-zh-cn luci-i18n-attendedsysupgrade-zh-cn luci-i18n-diskman-zh-cn bash luci-app-diskman"
+          "EXTRA_IMAGE_NAME=${FINAL_SIZE}m-${NETWORK_SETTINGS}"
+        )
         if [ "${HAS_FIXED_PARTITION:-0}" = "1" ]; then
           echo "::warning::该设备为固定闪存分区，rootfs 大小选项无效，沿用设备默认分区大小"
         else
@@ -586,7 +595,7 @@ jobs:
             echo "默认网关: ${GATEWAY}"
             echo "DNS: 223.5.5.5"
           fi
-          echo "默认包: 与 ImmortalWrt 官方一致（未额外添加）"
+          echo "默认包: 官方默认包 + 5 个 LuCI 中文语言包 + bash / luci-app-diskman（与 ImmortalWrt-Builder 一致）"
           echo "构建时间: $(date +"%Y年%m月%d日%H时%M分")"
         } > release.txt
         cat release.txt

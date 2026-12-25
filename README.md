@@ -1,6 +1,6 @@
 # ImmortalWRT-Actions
 
-基于 ImmortalWrt 官方预编译素材的 GitHub Actions 分钟级客制化出包模板。只自定义 **rootfs 分区大小** 与 **LAN 初始网络配置**，不编译源码、不改内核、不增删默认包。
+基于 ImmortalWrt 官方预编译素材的 GitHub Actions 分钟级客制化出包模板。只自定义 **rootfs 分区大小**、**LAN 初始网络配置**，并在 official 分支补齐 **LuCI 中文语言包**、预装 `bash` 与 `luci-app-diskman`（与全源码构建对齐）；不编译源码、不改内核。
 
 - 官方支持设备（如 NanoPi R2S）：官方 ImageBuilder 直出 sysupgrade 固件。
 - ophub 支持但官方不支持的盒子（如 s905l3a 系列）：官方通用 `armsr/armv8` rootfs + [ophub/amlogic-s9xxx-openwrt](https://github.com/ophub/amlogic-s9xxx-openwrt) 打包 `.img.gz`。
@@ -34,6 +34,15 @@
 ```
 https://downloads.immortalwrt.org/releases/25.12.2/targets/rockchip/armv8/immortalwrt-25.12.2-rockchip-armv8-friendlyarm_nanopi-r2s-ext4-sysupgrade.img.gz
 ```
+
+### 默认包补充（official 分支）
+
+官方 ImageBuilder 的 `make image` 不读取 `.config` 中已选中的 `CONFIG_PACKAGE_*=y`，只安装 `DEFAULT_PACKAGES` 及其依赖链；默认仅经 `default-settings-chn` 带入 `luci-i18n-base-zh-cn`，于是「软件」等菜单会显示英文 `Software`（缺 `luci-i18n-package-manager-zh-cn`），防火墙、CPU 频率、系统升级页面同理。工作流在 `make image` 中通过 `PACKAGES` 补齐：
+
+- 中文语言包（对齐官方固件默认包）：`luci-i18n-package-manager-zh-cn`（Software → 软件包）、`luci-i18n-firewall-zh-cn`、`luci-i18n-cpufreq-zh-cn`、`luci-i18n-attendedsysupgrade-zh-cn`
+- 常用工具（与 [ImmortalWrt-Builder](https://github.com/tesssar/ImmortalWrt-Builder) 的 `scripts/default-packages.sh` 一致）：`bash`、`luci-app-diskman` 及其语言包 `luci-i18n-diskman-zh-cn`
+
+ophub 分支使用官方 `armsr/armv8` 通用 rootfs（全源码编译产物），已自带全部中文语言包，且不额外预装上述工具，不受影响。
 
 ### ophub 设备与大小、内核约定
 
