@@ -28,7 +28,7 @@ on:
         default: ''
         type: string
       ophub_board:
-        description: '4、ophub 板型 ID（仅 device_type=ophub 填写'
+        description: '4、ophub 板型 ID（仅 device_type=ophub 填写）'
         required: false
         default: 's905l3a'
         type: choice
