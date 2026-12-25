@@ -37,25 +37,23 @@ https://downloads.immortalwrt.org/releases/25.12.2/targets/rockchip/armv8/immort
 
 ### 默认包补充（official 分支）
 
-官方 ImageBuilder 的 `make image` 不读取 `.config` 中已选中的 `CONFIG_PACKAGE_*=y`，只安装 `DEFAULT_PACKAGES` 及其依赖链；默认仅经 `default-settings-chn` 带入 `luci-i18n-base-zh-cn`，于是「软件」等菜单会显示英文 `Software`（缺 `luci-i18n-package-manager-zh-cn`），防火墙、CPU 频率、系统升级页面同理。工作流在 `make image` 中通过 `PACKAGES` 补齐：
+在官方固件基础上增加的模块（[修改这里](https://github.com/tesssar/ImmortalWRT-Actions/blob/main/.github/workflows/build-immortalwrt-ib.yml#L516-L533)：行首加 `#` 注释掉不需要的，或新增一行）：
 
-- 中文语言包（对齐官方固件默认包）：`luci-i18n-package-manager-zh-cn`（Software → 软件包）、`luci-i18n-firewall-zh-cn`、`luci-i18n-cpufreq-zh-cn`、`luci-i18n-attendedsysupgrade-zh-cn`
-- 常用工具（与 [ImmortalWrt-Builder](https://github.com/tesssar/ImmortalWrt-Builder) 的 `scripts/default-packages.sh` 一致）：`bash`、`luci-app-diskman` 及其语言包 `luci-i18n-diskman-zh-cn`
-- **OpenClash TPROXY 内核模块**（`TPROXY_PACKAGES` 变量，方便整组删减）：
-  - `kmod-nf-tproxy`：提供 `nf_tproxy_ipv4` / `nf_tproxy_ipv6`，是 `kmod-nft-tproxy` 的**必需依赖**
-  - `kmod-nft-tproxy`：提供 `nft_tproxy`，OpenClash nftables 模式必需（否则报 `【nft_tproxy】模块未找到，如遇到异常请检查您的固件依赖！`）
+```bash
+luci-i18n-package-manager-zh-cn
+luci-i18n-firewall-zh-cn
+luci-i18n-cpufreq-zh-cn
+luci-i18n-attendedsysupgrade-zh-cn
+luci-i18n-diskman-zh-cn
+bash
+luci-app-diskman
+kmod-nf-tproxy
+kmod-nft-tproxy
+```
 
-> **为什么两个一起预装**：本仓库走 nftables，不预装 iptables 兼容模式的 TPROXY 模块。但只装 `kmod-nft-tproxy` 会缺少 `nf_tproxy_ipv4/ipv6` 符号而加载失败（`Unknown symbol nf_tproxy_laddr4` 等），OpenClash 仍会报「模块未找到」。两个包均为小体积内核模块，刷机后即可直接安装 OpenClash，无需再补依赖；本仓库**不预装 OpenClash 本体及其核心**，请按 OpenClash 官方方式另行安装。若还需 TUN 模式或 fullcone NAT，可自行在 `PACKAGES` 中追加 `kmod-tun`、`kmod-nft-fullcone`。
+`kmod-nf-tproxy` 是 `kmod-nft-tproxy` 的必需依赖，需同时保留才能满足 OpenClash nftables 模式（否则报 `【nft_tproxy】模块未找到`）；不预装 OpenClash 本体，需要 TUN / fullcone NAT 可再加 `kmod-tun`、`kmod-nft-fullcone`。
 
-**如何删减**：语言包、`bash`、`luci-app-diskman` 与 TPROXY 模块全部集中定义在 [.github/workflows/build-immortalwrt-ib.yml（L514–L527）](https://github.com/tesssar/ImmortalWRT-Actions/blob/main/.github/workflows/build-immortalwrt-ib.yml#L514-L527) 的「下载官方 ImageBuilder 并生成固件」步骤中，按需修改即可：
-
-- 不想要 OpenClash TPROXY 模块：将 `TPROXY_PACKAGES="kmod-nf-tproxy kmod-nft-tproxy"` 改为 `TPROXY_PACKAGES=""`（Release 说明同步显示 `OpenClash TPROXY 模块: 无`）
-- 不想要中文语言包、`bash` 或 `luci-app-diskman`：从 `PACKAGES=` 行中删掉对应的 `luci-i18n-*-zh-cn`、`bash`、`luci-app-diskman` 等包名
-- 全部附加包都不想要：清空 `TPROXY_PACKAGES` 并移除 `PACKAGES=` 参数，只保留官方 `DEFAULT_PACKAGES`
-
-反之，若删减后要用 OpenClash，请先 `apk add kmod-nf-tproxy kmod-nft-tproxy`。
-
-ophub 分支使用官方 `armsr/armv8` 通用 rootfs（全源码编译产物），已自带全部中文语言包，且不额外预装上述工具与 TPROXY 模块，不受影响；由于打包时会替换内核模块，事后从官方源安装 `kmod-*` 易因内核版本不匹配失败，需要 OpenClash 建议优先使用 official 分支。
+ophub 分支使用官方 `armsr/armv8` 通用 rootfs（全源码编译产物），已自带全部中文语言包，不受上述列表影响；由于打包时会替换内核模块，事后从官方源安装 `kmod-*` 易因内核版本不匹配失败，需要 OpenClash 建议优先使用 official 分支。
 
 ### ophub 设备与大小、内核约定
 
