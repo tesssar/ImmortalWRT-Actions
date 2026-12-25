@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: '1、ImmortalWrt 版本'
+        description: '1. ImmortalWrt version'
         required: true
         default: 'latest'
         type: choice
@@ -15,7 +15,7 @@ on:
           - v25.12.0
           - v24.10.7
       device_type:
-        description: '2、设备类型（official=官方支持设备，ophub=ophub 打包的盒子）'
+        description: '2. Device type (official = officially supported device, ophub = ophub-repacked box)'
         required: true
         default: 'official'
         type: choice
@@ -23,12 +23,12 @@ on:
           - official
           - ophub
       image_url:
-        description: '3、官方设备：在 https://firmware-selector.immortalwrt.org选好设备，把任意固件下载地址粘贴进来'
+        description: '3. Official devices: pick your device at https://firmware-selector.immortalwrt.org and paste any firmware download URL here'
         required: false
         default: ''
         type: string
       ophub_board:
-        description: '4、ophub 板型 ID（仅 device_type=ophub 填写）'
+        description: '4. ophub board ID (only for device_type=ophub)'
         required: false
         default: 's905l3a'
         type: choice
@@ -293,7 +293,7 @@ on:
           - ztl-a568
           - zysj
       rootfs_size:
-        description: '5、rootfs 分区大小 MB'
+        description: '5. rootfs partition size in MB'
         required: true
         default: '1024'
         type: choice
@@ -303,12 +303,12 @@ on:
           - '4096'
           - custom
       custom_rootfs_size:
-        description: '6、自定义 rootfs 大小 MB（仅 rootfs_size=custom 填写）'
+        description: '6. Custom rootfs size in MB (only for rootfs_size=custom; 1024-16384)'
         required: false
         default: ''
         type: string
       network_settings:
-        description: '7、LAN 口 DHCP（dhcp=主路由，LAN 提供 DHCP；static=旁路由，LAN 静态 IP 且关闭 DHCP）'
+        description: '7. LAN DHCP server (dhcp = primary router, LAN serves DHCP; static = bypass gateway, LAN DHCP disabled; LAN is static IP in both modes)'
         required: true
         default: 'dhcp'
         type: choice
@@ -316,12 +316,12 @@ on:
           - static
           - dhcp
       ipaddr:
-        description: '8、LAN 管理 IP（两种模式均生效）'
+        description: '8. LAN management IP (applies in both modes)'
         required: true
         default: '192.168.1.1'
         type: string
       gateway:
-        description: '9、默认网关（旁路由填主路由 IP）'
+        description: '9. Default gateway (for bypass mode, set to the primary router IP)'
         required: true
         default: '192.168.1.1'
         type: string
@@ -343,10 +343,10 @@ jobs:
     runs-on: ubuntu-24.04
 
     steps:
-    - name: 检出仓库
+    - name: Checkout repository
       uses: actions/checkout@v6
 
-    - name: 校验输入并解析版本、设备与内核
+    - name: Validate inputs and resolve version, device and kernel
       env:
         VERSION: ${{ inputs.version }}
         DEVICE_TYPE: ${{ inputs.device_type }}
@@ -361,17 +361,17 @@ jobs:
         set -e
         IPV4_RE='^((25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9])\.){3}(25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9])$'
 
-        case "$DEVICE_TYPE" in official|ophub) ;; *) echo "::error::不支持的设备类型: $DEVICE_TYPE"; exit 1 ;; esac
-        case "$ROOTFS_SIZE" in 1024|2048|4096|custom) ;; *) echo "::error::不支持的 rootfs 大小: $ROOTFS_SIZE"; exit 1 ;; esac
-        case "$NETWORK_SETTINGS" in static|dhcp) ;; *) echo "::error::不支持的网络模式: $NETWORK_SETTINGS"; exit 1 ;; esac
+        case "$DEVICE_TYPE" in official|ophub) ;; *) echo "::error::Unsupported device type: $DEVICE_TYPE"; exit 1 ;; esac
+        case "$ROOTFS_SIZE" in 1024|2048|4096|custom) ;; *) echo "::error::Unsupported rootfs size: $ROOTFS_SIZE"; exit 1 ;; esac
+        case "$NETWORK_SETTINGS" in static|dhcp) ;; *) echo "::error::Unsupported network mode: $NETWORK_SETTINGS"; exit 1 ;; esac
 
         if [ "$ROOTFS_SIZE" = "custom" ]; then
           if ! printf '%s\n' "$CUSTOM_ROOTFS_SIZE" | grep -qE '^[0-9]+$'; then
-            echo "::error::custom_rootfs_size 必须是整数 MB: $CUSTOM_ROOTFS_SIZE"
+            echo "::error::custom_rootfs_size must be an integer in MB: $CUSTOM_ROOTFS_SIZE"
             exit 1
           fi
           if [ "$CUSTOM_ROOTFS_SIZE" -lt 1024 ] || [ "$CUSTOM_ROOTFS_SIZE" -gt 16384 ]; then
-            echo "::error::custom_rootfs_size 须在 1024-16384 之间（ophub 下限 1024）: $CUSTOM_ROOTFS_SIZE"
+            echo "::error::custom_rootfs_size must be between 1024 and 16384 (ophub minimum 1024): $CUSTOM_ROOTFS_SIZE"
             exit 1
           fi
           FINAL_SIZE="$CUSTOM_ROOTFS_SIZE"
@@ -380,11 +380,11 @@ jobs:
         fi
 
         if ! printf '%s\n' "$IPADDR" | grep -qE "$IPV4_RE"; then
-          echo "::error::LAN 管理 IP 不是合法 IPv4: $IPADDR"
+          echo "::error::Invalid IPv4 for LAN management IP: $IPADDR"
           exit 1
         fi
         if ! printf '%s\n' "$GATEWAY" | grep -qE "$IPV4_RE"; then
-          echo "::error::默认网关不是合法 IPv4: $GATEWAY"
+          echo "::error::Invalid IPv4 for default gateway: $GATEWAY"
           exit 1
         fi
 
@@ -397,16 +397,16 @@ jobs:
           REPO_BRANCH="$VERSION"
         fi
         if ! printf '%s\n' "$REPO_BRANCH" | grep -qE '^v[0-9]+\.[0-9]+\.[0-9]+$'; then
-          echo "::error::无法解析稳定版本 tag: $REPO_BRANCH"
+          echo "::error::Could not resolve stable version tag: $REPO_BRANCH"
           exit 1
         fi
         VERSION_NUM="${REPO_BRANCH#v}"
 
-        # ophub 内核与 ImmortalWrt 官方主线保持一致（auto_kernel=false 锁定精确补丁版）
+        # Keep ophub kernel aligned with the ImmortalWrt upstream branch (auto_kernel=false pins an exact patch version)
         case "$VERSION_NUM" in
           25.12.*) KERNEL_MAJOR='6.12'; KERNEL_MAJOR_RE='6\.12' ;;
           24.10.*) KERNEL_MAJOR='6.6';  KERNEL_MAJOR_RE='6\.6' ;;
-          *) echo "::error::版本 $REPO_BRANCH 未配置 ophub 内核映射，请更新 workflow 映射表"; exit 1 ;;
+          *) echo "::error::No ophub kernel mapping configured for $REPO_BRANCH; update the workflow mapping table"; exit 1 ;;
         esac
         OPHUB_KERNEL=$(curl -fsSL --retry 3 \
           'https://github.com/ophub/kernel/releases/expanded_assets/kernel_stable' \
@@ -414,13 +414,13 @@ jobs:
           | sed 's/\.tar\.gz$//' \
           | sort -V | tail -n1)
         if ! printf '%s\n' "$OPHUB_KERNEL" | grep -qE "^${KERNEL_MAJOR_RE}\.[0-9]+$"; then
-          echo "::error::无法从 ophub/kernel kernel_stable 解析 ${KERNEL_MAJOR}.x 内核版本"
+          echo "::error::Could not resolve ${KERNEL_MAJOR}.x kernel from ophub/kernel kernel_stable"
           exit 1
         fi
 
         if [ "$DEVICE_TYPE" = "official" ]; then
           if [ -z "$IMAGE_URL" ]; then
-            echo "::error::device_type=official 时请粘贴固件映像下载链接到 image_url"
+            echo "::error::device_type=official requires a firmware image download URL in image_url"
             exit 1
           fi
           PARSED=$(python3 scripts/parse-image-url.py "$IMAGE_URL" "$VERSION_NUM" "$DOWNLOADS_URL") || exit 1
@@ -428,7 +428,7 @@ jobs:
           DEVICE_LABEL=$(printf '%s\n' "$PARSED" | sed -n 's/^DEVICE_LABEL=//p')
         else
           if [ -z "$OPHUB_BOARD" ]; then
-            echo "::error::device_type=ophub 时请选择 ophub_board"
+            echo "::error::device_type=ophub requires ophub_board"
             exit 1
           fi
           echo "DEVICE_SLUG=$OPHUB_BOARD" >> "$GITHUB_ENV"
@@ -446,14 +446,14 @@ jobs:
           echo "GATEWAY=$GATEWAY"
           echo "FILE_DATE=$(date +"%Y%m%d%H%M")"
         } >> "$GITHUB_ENV"
-        echo "解析结果: version=$REPO_BRANCH device=$DEVICE_LABEL size=${FINAL_SIZE}MB network=$NETWORK_SETTINGS ophub_kernel=$OPHUB_KERNEL"
+        echo "Resolved: version=$REPO_BRANCH device=$DEVICE_LABEL size=${FINAL_SIZE}MB network=$NETWORK_SETTINGS ophub_kernel=$OPHUB_KERNEL"
 
-    - name: 安装打包依赖
+    - name: Install packaging dependencies
       run: |
         sudo apt-get update -qq
         sudo apt-get install -y -qq zstd curl
 
-    - name: 生成最小网络注入文件
+    - name: Generate minimal network injection file
       env:
         NETWORK_SETTINGS: ${{ inputs.network_settings }}
         IPADDR: ${{ inputs.ipaddr }}
@@ -484,7 +484,7 @@ jobs:
         EOF
         fi
         cat >> "$TARGET" <<'EOF'
-        # WAN 口永久关闭 DHCP 服务器（含 IPv6）
+        # Disable the WAN DHCP server permanently (including IPv6)
         uci -q set dhcp.wan.ignore='1'
         uci -q set dhcp.wan6.ignore='1'
         uci -q set dhcp.wan6.dhcpv6='disabled'
@@ -496,7 +496,7 @@ jobs:
         chmod 755 "$TARGET"
         cat "$TARGET"
 
-    - name: 下载官方 ImageBuilder 并生成固件
+    - name: Download official ImageBuilder and build firmware
       if: inputs.device_type == 'official'
       env:
         DEVICE_PROFILE: ${{ env.DEVICE_PROFILE }}
@@ -511,9 +511,9 @@ jobs:
         tar --use-compress-program=unzstd -xf imagebuilder.tar.zst
         mv immortalwrt-imagebuilder-* imagebuilder
 
-        # ImageBuilder 的 make image 不读取 .config 中已选中的 CONFIG_PACKAGE_*=y，
-        # 默认只经 default-settings-chn 带入 luci-i18n-base-zh-cn。
-        # 在官方固件基础上增加的模块：不需要的行首加 # 注释，或按需新增一行
+        # ImageBuilder's make image does not read CONFIG_PACKAGE_*=y from .config;
+        # by default only luci-i18n-base-zh-cn is pulled in via default-settings-chn.
+        # Packages added on top of the official firmware: prefix a line with # to disable it, or add a new line
         EXTRA_PACKAGES=(
           luci-i18n-package-manager-zh-cn
           luci-i18n-firewall-zh-cn
@@ -525,7 +525,7 @@ jobs:
           kmod-nf-tproxy
           kmod-nft-tproxy
         )
-        echo "EXTRA_PACKAGES=${EXTRA_PACKAGES[*]:-无}" >> "$GITHUB_ENV"
+        echo "EXTRA_PACKAGES=${EXTRA_PACKAGES[*]:-none}" >> "$GITHUB_ENV"
         MAKE_ARGS=(
           image
           "PROFILE=${DEVICE_PROFILE}"
@@ -534,7 +534,7 @@ jobs:
           "EXTRA_IMAGE_NAME=${FINAL_SIZE}m-${NETWORK_SETTINGS}"
         )
         if [ "${HAS_FIXED_PARTITION:-0}" = "1" ]; then
-          echo "::warning::该设备为固定闪存分区，rootfs 大小选项无效，沿用设备默认分区大小"
+          echo "::warning::Fixed flash partition detected; rootfs size option ignored, keeping device default layout"
         else
           MAKE_ARGS+=("ROOTFS_PARTSIZE=${FINAL_SIZE}")
         fi
@@ -546,7 +546,7 @@ jobs:
           -exec cp -v {} firmware/ \;
         ls -lh firmware
 
-    - name: 下载官方通用 rootfs
+    - name: Download official generic rootfs
       if: inputs.device_type == 'ophub'
       run: |
         set -e
@@ -559,7 +559,7 @@ jobs:
           ROOTFS_NAME=$(printf '%s\n' "$CANDIDATES" | head -n1)
         fi
         if [ -z "$ROOTFS_NAME" ]; then
-          echo "::error::在 $INDEX_URL 未找到 armsr/armv8 通用 rootfs.tar.gz"
+          echo "::error::No armsr/armv8 generic rootfs.tar.gz found at $INDEX_URL"
           exit 1
         fi
         ROOTFS_URL="${INDEX_URL}${ROOTFS_NAME}"
@@ -567,10 +567,10 @@ jobs:
         curl -fsSL --retry 3 -o "rootfs/${ROOTFS_NAME}" "$ROOTFS_URL"
         test -s "rootfs/${ROOTFS_NAME}"
         echo "ROOTFS_PATH=rootfs/${ROOTFS_NAME}" >> "$GITHUB_ENV"
-        echo "使用官方 rootfs: $ROOTFS_URL"
+        echo "Using official rootfs: $ROOTFS_URL"
         ls -lh "rootfs/${ROOTFS_NAME}"
 
-    - name: 调用 ophub 打包固件
+    - name: Repack firmware with ophub
       if: inputs.device_type == 'ophub'
       uses: ophub/amlogic-s9xxx-openwrt@main
       with:
@@ -584,7 +584,7 @@ jobs:
         openwrt_files: custom-files
         builder_name: immortalwrt
 
-    - name: 整理 ophub 产物
+    - name: Collect ophub output
       if: inputs.device_type == 'ophub'
       run: |
         set -e
@@ -592,38 +592,38 @@ jobs:
         cp -v "${PACKAGED_OUTPUTPATH}"/*.img.gz firmware/
         ls -lh firmware
 
-    - name: 上传固件目录
+    - name: Upload firmware directory
       uses: actions/upload-artifact@v6
       with:
         name: firmware-${{ env.DEVICE_SLUG }}-${{ env.REPO_BRANCH }}-${{ env.FINAL_SIZE }}m-${{ env.NETWORK_SETTINGS }}-${{ env.FILE_DATE }}
         path: firmware
 
-    - name: 生成发布说明
+    - name: Generate release notes
       id: tag
       run: |
         echo "release_tag=${DEVICE_SLUG}-${REPO_BRANCH}-${FINAL_SIZE}m-${NETWORK_SETTINGS}-$(date +"%Y.%m.%d-%H.%M")" >> "$GITHUB_OUTPUT"
         {
-          echo "设备: ${DEVICE_LABEL}"
-          echo "ImmortalWrt 版本: ${REPO_BRANCH}"
-          echo "rootfs 分区大小: ${FINAL_SIZE} MB"
+          echo "Device: ${DEVICE_LABEL}"
+          echo "ImmortalWrt version: ${REPO_BRANCH}"
+          echo "rootfs partition size: ${FINAL_SIZE} MB"
           if [ "${{ inputs.device_type }}" = "ophub" ]; then
-            echo "ophub 内核: ${OPHUB_KERNEL}（与官方固件同主线，auto_kernel=false）"
+            echo "ophub kernel: ${OPHUB_KERNEL} (same upstream branch as official firmware, auto_kernel=false)"
           fi
           if [ "$NETWORK_SETTINGS" = "dhcp" ]; then
-            echo "LAN 模式: 主路由（LAN 静态 IP + 提供 DHCP）"
+            echo "LAN mode: primary router (static IP + DHCP server enabled)"
           else
-            echo "LAN 模式: 旁路由（LAN 静态 IP + 关闭 DHCP）"
+            echo "LAN mode: bypass gateway (static IP + DHCP server disabled)"
           fi
-          echo "管理 IP: ${IPADDR}"
-          echo "默认网关: ${GATEWAY}"
+          echo "Management IP: ${IPADDR}"
+          echo "Default gateway: ${GATEWAY}"
           echo "DNS: 223.5.5.5"
-          echo "WAN DHCP 服务器: 永久关闭"
-          echo "在官方固件基础上增加的模块: ${EXTRA_PACKAGES:-无}"
-          echo "构建时间: $(date +"%Y年%m月%d日%H时%M分")"
+          echo "WAN DHCP server: permanently disabled"
+          echo "Extra packages: ${EXTRA_PACKAGES:-none}"
+          echo "Build time: $(date +"%Y-%m-%d %H:%M")"
         } > release.txt
         cat release.txt
 
-    - name: 发布固件到 Releases
+    - name: Publish firmware to Releases
       uses: softprops/action-gh-release@v3
       with:
         tag_name: ${{ steps.tag.outputs.release_tag }}
@@ -632,7 +632,7 @@ jobs:
       env:
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-    - name: 删除旧固件 Release
+    - name: Delete old firmware Releases
       uses: actions/github-script@v8
       with:
         script: |
@@ -643,11 +643,11 @@ jobs:
             .filter(r => !r.draft)
             .sort((a, b) => Date.parse(b.published_at) - Date.parse(a.published_at));
           for (const rel of active.slice(keepLatest)) {
-            core.info(`删除旧 Release: ${rel.tag_name}`);
+            core.info(`Deleting old Release: ${rel.tag_name}`);
             await github.rest.repos.deleteRelease({ owner, repo, release_id: rel.id });
             try {
               await github.rest.git.deleteRef({ owner, repo, ref: `tags/${rel.tag_name}` });
             } catch (e) {
-              core.warning(`删除 tag ${rel.tag_name} 失败: ${e.message}`);
+              core.warning(`Failed to delete tag ${rel.tag_name}: ${e.message}`);
             }
           }

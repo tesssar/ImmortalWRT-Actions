@@ -1,43 +1,63 @@
-# ImmortalWRT-Actions
+# ImmortalWrt-Actions
 
-基于 ImmortalWrt 官方预编译素材的 GitHub Actions 分钟级客制化出包模板。只自定义 **rootfs 分区大小**、**LAN 初始网络配置**，并在 official 分支补齐 **LuCI 中文语言包**、预装 `bash` 与 `luci-app-diskman`（与全源码构建对齐）以及 **OpenClash 所需的 TPROXY 内核模块**；不编译源码、不改内核。
+[English](README.md) | [简体中文](README.zh-CN.md)
 
-- 官方支持设备（如 NanoPi R2S）：官方 ImageBuilder 直出 sysupgrade 固件。
-- ophub 支持但官方不支持的盒子（如 s905l3a 系列）：官方通用 `armsr/armv8` rootfs + [ophub/amlogic-s9xxx-openwrt](https://github.com/ophub/amlogic-s9xxx-openwrt) 打包 `.img.gz`。
+[![License](https://img.shields.io/github/license/tesssar/ImmortalWrt-Actions)](LICENSE)
+[![Latest Release](https://img.shields.io/github/v/release/tesssar/ImmortalWrt-Actions)](https://github.com/tesssar/ImmortalWrt-Actions/releases)
+[![Trigger: manual dispatch](https://img.shields.io/badge/trigger-manual%20dispatch-9f9f9f.svg)](.github/workflows/build-immortalwrt-ib.yml)
 
-全源码编译（约 73 分钟）仍由 [tesssar/ImmortalWrt-Builder](https://github.com/tesssar/ImmortalWrt-Builder) 承担，本仓库与之独立、互不改动。
+A GitHub Actions template that builds customized ImmortalWrt firmware in minutes from official prebuilt artifacts — **no source compilation and no kernel rebuild**. It customizes the **rootfs partition size** and **initial LAN network configuration**; on the `official` path it also adds **LuCI Chinese (zh-cn) language packs**, `bash`, `luci-app-diskman`, and **TPROXY kernel modules for OpenClash (nftables mode)** to align with full-source builds.
 
-## 使用
+- **Officially supported devices** (e.g. NanoPi R2S): official ImageBuilder produces `sysupgrade` firmware directly.
+- **ophub-supported boxes without official support** (e.g. s905l3a series): official generic `armsr/armv8` rootfs repackaged with [ophub/amlogic-s9xxx-openwrt](https://github.com/ophub/amlogic-s9xxx-openwrt) into `.img.gz`.
 
-进入 **Actions → build-immortalwrt-ib → Run workflow**，填写 9 个选项：
+Full source builds (~73 minutes) remain in [tesssar/ImmortalWrt-Builder](https://github.com/tesssar/ImmortalWrt-Builder). The two repositories are independent.
 
-| 选项 | 说明 |
+## Contents
+
+- [Usage](#usage)
+- [Getting `image_url`](#getting-image_url)
+- [Extra Packages (`official` only)](#extra-packages-official-only)
+- [Partition Size, Boards and Kernel (`ophub`)](#partition-size-boards-and-kernel-ophub)
+- [Network Injection](#network-injection)
+- [Outputs and Retention](#outputs-and-retention)
+- [Permissions and Visibility](#permissions-and-visibility)
+- [Repository Layout](#repository-layout)
+- [Credits and License](#credits-and-license)
+
+## Usage
+
+Go to **Actions → build-immortalwrt-ib → Run workflow** and fill in the 9 inputs:
+
+| Input | Description |
 | --- | --- |
-| `version` | `latest`（自动解析最新稳定 tag）或固定 tag；列表内版本均已配置 ophub 内核映射 |
-| `device_type` | `official`（官方支持设备） / `ophub`（ophub 盒子） |
-| `image_url` | 仅 `official` 填写，见下方「官方设备怎么填」 |
-| `ophub_board` | 仅 `ophub` 填写，ophub `model_database.conf` 的 BOARD 列（当前列出 s905l3 系列） |
-| `rootfs_size` | `1024` / `2048` / `4096` / `custom`，单位 MB，下限 1024（ophub 硬性要求） |
-| `custom_rootfs_size` | 仅 `custom` 填写，整数 1024–16384 |
-| `network_settings` | LAN 口 DHCP：`dhcp`（主路由，LAN 提供 DHCP）/ `static`（旁路由，LAN 静态 IP 且关闭 DHCP），默认 `dhcp` |
-| `ipaddr` | LAN 管理 IP，两种模式均生效，默认 `192.168.1.1` |
-| `gateway` | 默认网关（旁路由填主路由 IP），两种模式均生效，默认 `192.168.1.1` |
+| `version` | `latest` (auto-resolves the newest stable tag) or a pinned tag. Listed versions all have ophub kernel mappings; `latest` must also resolve to a version with a mapping. |
+| `device_type` | `official` (officially supported device) / `ophub` (ophub-repacked box) |
+| `image_url` | `official` only — see [Getting `image_url`](#getting-image_url) |
+| `ophub_board` | `ophub` only — a `BOARD` value from ophub's `model_database.conf` (259 board IDs are currently listed in the workflow's `ophub_board.options`) |
+| `rootfs_size` | rootfs partition size in MB: `1024` / `2048` / `4096` / `custom`; minimum 1024 MB (ophub requirement) |
+| `custom_rootfs_size` | `custom` only — integer 1024–16384 MB |
+| `network_settings` | LAN DHCP server mode: `dhcp` (primary router, LAN serves DHCP) / `static` (bypass gateway, LAN DHCP disabled). LAN has a static IP in **both** modes. Default `dhcp`. |
+| `ipaddr` | LAN management IP (applies in both modes), default `192.168.1.1` |
+| `gateway` | Default gateway (for bypass mode, set this to the primary router's IP), default `192.168.1.1` |
 
-完成后固件同时上传为 Artifact 与 Release，自动保留最近 8 个 Release。
+The resulting firmware is uploaded both as a workflow Artifact and as a GitHub Release. The 8 most recent Releases are kept automatically (Artifacts follow GitHub's default retention period).
 
-### 官方设备怎么填
+### Getting `image_url`
 
-到 [ImmortalWrt 固件选择器](https://firmware-selector.immortalwrt.org/) 搜索设备并选中，在「下载映像」中**右键任意镜像文件复制链接地址**，整条粘贴进 `image_url`（ext4 / squashfs / initramfs / bin 均可），也兼容固件选择器分享链接（`?version=...&target=...&id=...`）。
+Open the [ImmortalWrt Firmware Selector](https://firmware-selector.immortalwrt.org/), search for your device and select it. Under **Download Firmware**, **right-click any image file and copy the link address**, then paste the whole URL into `image_url` (`ext4` / `squashfs` / `initramfs` / `bin` are all accepted). Firmware Selector share links (`?version=...&target=...&id=...`) are also supported.
 
-工作流按同版本 `profiles.json` 的镜像文件名反查 `target/subtarget/profile`，并下载对应官方 ImageBuilder。链接版本与 `version` 不一致、或文件名不在索引中时会在出包前报错。例如 R2S：
+The workflow resolves `target/subtarget/profile` by matching the image filename against `profiles.json` of the same version, then downloads the corresponding official ImageBuilder. A version mismatch between the link and `version`, or a filename missing from the index, fails before the build starts. Example for NanoPi R2S:
 
-```
+```text
 https://downloads.immortalwrt.org/releases/25.12.2/targets/rockchip/armv8/immortalwrt-25.12.2-rockchip-armv8-friendlyarm_nanopi-r2s-ext4-sysupgrade.img.gz
 ```
 
-### 默认包补充（official 分支）
+On devices whose `profiles.json` entry contains `file_size_limits` (fixed flash layout), `ROOTFS_PARTSIZE` is skipped with a warning and the device's default partition layout is kept.
 
-在官方固件基础上增加的模块（[修改这里](https://github.com/tesssar/ImmortalWRT-Actions/blob/main/.github/workflows/build-immortalwrt-ib.yml#L516-L533)：行首加 `#` 注释掉不需要的，或新增一行）：
+### Extra Packages (`official` only)
+
+The `official` path adds the following packages on top of the official ImageBuilder defaults. To customize, edit the `EXTRA_PACKAGES` array in [`build-immortalwrt-ib.yml`](.github/workflows/build-immortalwrt-ib.yml) (step "Download official ImageBuilder and build firmware"): prefix a line with `#` to disable it, or add a new line.
 
 ```bash
 luci-i18n-package-manager-zh-cn
@@ -51,34 +71,56 @@ kmod-nf-tproxy
 kmod-nft-tproxy
 ```
 
-`kmod-nf-tproxy` 是 `kmod-nft-tproxy` 的必需依赖，需同时保留才能满足 OpenClash nftables 模式（否则报 `【nft_tproxy】模块未找到`）；不预装 OpenClash 本体，需要 TUN / fullcone NAT 可再加 `kmod-tun`、`kmod-nft-fullcone`。
+`kmod-nf-tproxy` and `kmod-nft-tproxy` are the TPROXY kernel modules needed by OpenClash (nftables mode). OpenClash itself is **not** preinstalled; add `kmod-tun` and `kmod-nft-fullcone` if you also need TUN mode or fullcone NAT.
 
-ophub 分支使用官方 `armsr/armv8` 通用 rootfs（全源码编译产物），已自带全部中文语言包，不受上述列表影响；由于打包时会替换内核模块，事后从官方源安装 `kmod-*` 易因内核版本不匹配失败，需要 OpenClash 建议优先使用 official 分支。
+The `ophub` path uses the official `armsr/armv8` generic rootfs (a full-source build artifact), which already includes all Chinese language packs and is not affected by this list. Because ophub replaces kernel modules during repackaging, installing `kmod-*` from the official repository afterwards tends to fail due to kernel version mismatch; use the `official` path if you need OpenClash.
 
-### ophub 设备与大小、内核约定
+### Partition Size, Boards and Kernel (`ophub`)
 
-- 素材：官方 `https://downloads.immortalwrt.org/releases/<ver>/targets/armsr/armv8/` 下的通用 rootfs（工作流自动发现，优先 `*-generic-targz-rootfs.tar.gz`，回退 `*-rootfs.tar.gz`；25.12.2 实测自带 LuCI 与中文语言包）。
-- **大小语义**：`rootfs_size` 指 rootfs 分区大小。ophub 要求 `boot >= 256`、`root >= 1024`（默认 boot=384、root=1536），最终镜像为 `skip + boot + root` MiB，因此填 `2048` 得到的是 rootfs 分区 2048 MiB，而非整盘 2048 MiB。官方分支的 `ROOTFS_PARTSIZE` 与之对齐，故两分支统一下限 1024 MB；boot 固定 384 不暴露。
-- **内核对齐**：ophub 默认 `auto_kernel=true` 会选最新内核（可能与官方不同主线），且 ophub `remake` 的 `-k` 只接受精确版本号（传 `6.12.y` 会 404）。本工作流按 `version` 锁定主线并自动取 ophub `kernel_stable` 该主线最新精确补丁版，`auto_kernel=false`：`v25.12.x` → `6.12.x`（官方 6.12.103，当前 ophub 6.12.123），`v24.10.x` → `6.6.x`（当前 6.6.166）。ophub 打包时会清空官方 rootfs 的 `/lib/modules` 并换上同包内核模块，故镜像自洽；但后续从官方源安装 `kmod-*` 包会因 `kernel (= 6.12.103~...)` 依赖不匹配而失败。新增版本时须同步更新 workflow 中的内核映射表。
-- **扩展板型**：需在 `.github/workflows/build-immortalwrt-ib.yml` 的 `ophub_board.options` 中添加 ophub `model_database.conf` 里对应的 BOARD 值。
+- **Base image**: official generic rootfs from `https://downloads.immortalwrt.org/releases/<ver>/targets/armsr/armv8/` (auto-discovered; prefers `*-generic-targz-rootfs.tar.gz`, falls back to `*-rootfs.tar.gz`).
+- **Size semantics**: `rootfs_size` is the **rootfs partition size**, not the total image size. ophub requires `boot >= 256` and `root >= 1024` MiB (defaults: boot=384, root=1536), and the final image is `skip + boot + root` MiB — so `2048` yields a 2048 MiB rootfs partition. `ROOTFS_PARTSIZE` on the `official` path matches this convention, hence the shared 1024 MB minimum; boot size is fixed at 384 MiB and not exposed.
+- **Kernel alignment**: ophub's `auto_kernel=true` would pick the newest kernel, possibly from a different upstream branch, and ophub's `remake -k` only accepts an exact version (a wildcard such as `6.12.y` returns 404). The workflow locks the branch by `version` and resolves the newest exact patch release from ophub `kernel_stable` assets at runtime, with `auto_kernel=false`:
 
-### 网络注入
+  | `version` | Kernel line |
+  | --- | --- |
+  | `v25.12.*` | `6.12.x` |
+  | `v24.10.*` | `6.6.x` |
 
-两分支共用同一套运行时生成的最小 `uci-defaults/99-lan-init`（不引入 iStoreOS 的 `99-custom.sh` 或品牌内容）。LAN 口始终为静态 IP：`network.lan.proto=static`、`ipaddr`、`netmask=255.255.255.0`、`gateway`、`dns=223.5.5.5`；`network_settings` 只决定 LAN 是否作为 DHCP 服务器：
+  ophub clears `/lib/modules` in the official rootfs and injects matching kernel modules, so the shipped image is self-consistent. However, later installing `kmod-*` from the official repository will fail on the `kernel (= ...)` dependency mismatch. When adding a new ImmortalWrt release, update the kernel mapping in the workflow accordingly.
+- **Adding boards**: add the corresponding `BOARD` value from ophub's `model_database.conf` to `ophub_board.options` in `.github/workflows/build-immortalwrt-ib.yml`.
 
-- `dhcp`（主路由）：保持 `dhcp.lan` 默认开启（删除可能存在的 `ignore`，地址池 `start=100 / limit=150` 自动跟随 LAN 同网段）
-- `static`（旁路由）：`dhcp.lan.ignore=1`、`dhcpv6=disabled`、`ra=disabled`，关闭 LAN 的 DHCP / DHCPv6 / RA，由主路由统一分配地址
+### Network Injection
 
-无论哪种模式，WAN 口永久关闭 DHCP 服务器（`dhcp.wan.ignore=1`，`dhcp.wan6` 的 `ignore` / `dhcpv6` / `ra` 一并关闭）；WAN 作为 DHCP 客户端从上级拿地址不受影响。
+Both paths share the same minimal runtime-generated `uci-defaults/99-lan-init` (no iStoreOS `99-custom.sh` or branding). LAN is always a static IP: `network.lan.proto=static`, `ipaddr`, `netmask=255.255.255.0`, `gateway`, `dns=223.5.5.5`. `network_settings` only controls whether LAN acts as a DHCP server:
 
-ophub 分支不传 `openwrt_ip`，网络配置完全由上述脚本控制，避免网关无法设置。
+- `dhcp` (primary router): keep `dhcp.lan` enabled (remove any `ignore`; the default pool `start=100 / limit=150` follows the LAN subnet automatically).
+- `static` (bypass gateway): set `dhcp.lan.ignore=1`, `dhcpv6=disabled`, `ra=disabled`, disabling LAN DHCP / DHCPv6 / RA so the primary router assigns addresses.
 
-## 鉴权与公开性
+In both modes the WAN DHCP **server** is permanently disabled (`dhcp.wan.ignore=1`, plus `ignore` / `dhcpv6` / `ra` disabled on `dhcp.wan6`); WAN as a DHCP **client** is unaffected.
 
-顶层 `permissions: contents: write`，Release 创建与旧 Release 清理均使用内置 `GITHUB_TOKEN`，**无需任何 PAT 或 Secret**。若 fork 后发布报 403，请在 `Settings → Actions → General → Workflow permissions` 开启读写权限。
+The `ophub` path does not pass `openwrt_ip`, so network settings are controlled entirely by this script and the gateway can be set reliably.
 
-仓库为 Public，运行记录、日志、Artifact 与 Release 均公开可见。
+## Outputs and Retention
 
-## 参考与许可
+Each run uploads the `firmware/` directory as an Artifact and publishes its contents as a GitHub Release with a generated release note (device, ImmortalWrt version, rootfs size, kernel for `ophub`, LAN mode, IP/gateway/DNS, extra packages, build time). The cleanup step keeps the 8 most recent non-draft Releases by publish time and deletes older Releases together with their tags. Artifacts expire according to the repository's GitHub Actions artifact retention setting.
 
-编排思路参考 [tesssar/iStoreOS-Actions](https://github.com/tesssar/iStoreOS-Actions)（GPL-2.0），打包调用 [ophub/amlogic-s9xxx-openwrt](https://github.com/ophub/amlogic-s9xxx-openwrt)（GPL-2.0），素材来自 [ImmortalWrt](https://github.com/immortalwrt/immortalwrt)。本仓库自身的工作流、脚本与文档采用 [MIT License](LICENSE)；产出的固件遵循 ImmortalWrt 及其所含软件包的原有许可证。
+## Permissions and Visibility
+
+Top-level `permissions: contents: write` is used; Release creation and cleanup both rely on the built-in `GITHUB_TOKEN` — **no PAT or Secret is required**. If publishing fails with 403 after forking, enable read/write permissions under **Settings → Actions → General → Workflow permissions**.
+
+The repository is Public: run history, logs, Artifacts and Releases are publicly visible.
+
+## Repository Layout
+
+```text
+.
+├── .github/workflows/build-immortalwrt-ib.yml   # Manual dispatch workflow
+├── scripts/parse-image-url.py                   # Resolve target/subtarget/profile from an image URL
+├── LICENSE                                      # MIT License
+├── README.md                                    # English documentation
+└── README.zh-CN.md                              # Simplified Chinese documentation
+```
+
+## Credits and License
+
+Orchestration inspired by [tesssar/iStoreOS-Actions](https://github.com/tesssar/iStoreOS-Actions) (GPL-2.0); repackaging uses [ophub/amlogic-s9xxx-openwrt](https://github.com/ophub/amlogic-s9xxx-openwrt) (GPL-2.0); base artifacts come from [ImmortalWrt](https://github.com/immortalwrt/immortalwrt). The workflow, scripts and documentation in this repository are licensed under [MIT License](LICENSE). Built firmware remains subject to the licenses of ImmortalWrt and its included packages.
