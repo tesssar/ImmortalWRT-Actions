@@ -344,7 +344,7 @@ jobs:
 
     steps:
     - name: 检出仓库
-      uses: actions/checkout@v4
+      uses: actions/checkout@v6
 
     - name: 校验输入并解析版本、设备与内核
       env:
@@ -555,7 +555,7 @@ jobs:
         ls -lh firmware
 
     - name: 上传固件目录
-      uses: actions/upload-artifact@v4
+      uses: actions/upload-artifact@v6
       with:
         name: firmware-${{ env.DEVICE_SLUG }}-${{ env.REPO_BRANCH }}-${{ env.FINAL_SIZE }}m-${{ env.NETWORK_SETTINGS }}-${{ env.FILE_DATE }}
         path: firmware
@@ -583,7 +583,7 @@ jobs:
         cat release.txt
 
     - name: 发布固件到 Releases
-      uses: softprops/action-gh-release@v2
+      uses: softprops/action-gh-release@v3
       with:
         tag_name: ${{ steps.tag.outputs.release_tag }}
         body_path: release.txt
