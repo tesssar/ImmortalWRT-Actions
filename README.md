@@ -39,7 +39,7 @@ https://downloads.immortalwrt.org/releases/25.12.2/targets/rockchip/armv8/immort
 
 - 素材：官方 `https://downloads.immortalwrt.org/releases/<ver>/targets/armsr/armv8/` 下的通用 rootfs（工作流自动发现，优先 `*-generic-targz-rootfs.tar.gz`，回退 `*-rootfs.tar.gz`；25.12.2 实测自带 LuCI 与中文语言包）。
 - **大小语义**：`rootfs_size` 指 rootfs 分区大小。ophub 要求 `boot >= 256`、`root >= 1024`（默认 boot=384、root=1536），最终镜像为 `skip + boot + root` MiB，因此填 `2048` 得到的是 rootfs 分区 2048 MiB，而非整盘 2048 MiB。官方分支的 `ROOTFS_PARTSIZE` 与之对齐，故两分支统一下限 1024 MB；boot 固定 384 不暴露。
-- **内核对齐**：ophub 默认 `auto_kernel=true` 会选最新内核（可能与官方不同主线）。本工作流按 `version` 锁定 `auto_kernel=false`：`v25.12.x` → `6.12.y`（官方 6.12.103），`v24.10.x` → `6.6.y`，避免 kmod 插件不兼容。新增版本时须同步更新 workflow 中的内核映射表。
+- **内核对齐**：ophub 默认 `auto_kernel=true` 会选最新内核（可能与官方不同主线），且 ophub `remake` 的 `-k` 只接受精确版本号（传 `6.12.y` 会 404）。本工作流按 `version` 锁定主线并自动取 ophub `kernel_stable` 该主线最新精确补丁版，`auto_kernel=false`：`v25.12.x` → `6.12.x`（官方 6.12.103，当前 ophub 6.12.123），`v24.10.x` → `6.6.x`（当前 6.6.166）。ophub 打包时会清空官方 rootfs 的 `/lib/modules` 并换上同包内核模块，故镜像自洽；但后续从官方源安装 `kmod-*` 包会因 `kernel (= 6.12.103~...)` 依赖不匹配而失败。新增版本时须同步更新 workflow 中的内核映射表。
 - **扩展板型**：需在 `.github/workflows/build-immortalwrt-ib.yml` 的 `ophub_board.options` 中添加 ophub `model_database.conf` 里对应的 BOARD 值。
 
 ### 网络注入

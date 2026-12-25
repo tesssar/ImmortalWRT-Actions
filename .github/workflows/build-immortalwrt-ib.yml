@@ -406,12 +406,21 @@ jobs:
         fi
         VERSION_NUM="${REPO_BRANCH#v}"
 
-        # ophub 内核与 ImmortalWrt 官方主线保持一致（auto_kernel=false 锁定）
+        # ophub 内核与 ImmortalWrt 官方主线保持一致（auto_kernel=false 锁定精确补丁版）
         case "$VERSION_NUM" in
-          25.12.*) OPHUB_KERNEL='6.12.y' ;;
-          24.10.*) OPHUB_KERNEL='6.6.y' ;;
+          25.12.*) KERNEL_MAJOR='6.12'; KERNEL_MAJOR_RE='6\.12' ;;
+          24.10.*) KERNEL_MAJOR='6.6';  KERNEL_MAJOR_RE='6\.6' ;;
           *) echo "::error::版本 $REPO_BRANCH 未配置 ophub 内核映射，请更新 workflow 映射表"; exit 1 ;;
         esac
+        OPHUB_KERNEL=$(curl -fsSL --retry 3 \
+          'https://github.com/ophub/kernel/releases/expanded_assets/kernel_stable' \
+          | grep -oE "${KERNEL_MAJOR_RE}\.[0-9]+\.tar\.gz" \
+          | sed 's/\.tar\.gz$//' \
+          | sort -V | tail -n1)
+        if ! printf '%s\n' "$OPHUB_KERNEL" | grep -qE "^${KERNEL_MAJOR_RE}\.[0-9]+$"; then
+          echo "::error::无法从 ophub/kernel kernel_stable 解析 ${KERNEL_MAJOR}.x 内核版本"
+          exit 1
+        fi
 
         if [ "$DEVICE_TYPE" = "official" ]; then
           if [ -z "$IMAGE_URL" ]; then
@@ -569,7 +578,7 @@ jobs:
           echo "ImmortalWrt 版本: ${REPO_BRANCH}"
           echo "rootfs 分区大小: ${FINAL_SIZE} MB"
           if [ "${{ inputs.device_type }}" = "ophub" ]; then
-            echo "ophub 内核主线: ${OPHUB_KERNEL}（与官方固件同主线，auto_kernel=false）"
+            echo "ophub 内核: ${OPHUB_KERNEL}（与官方固件同主线，auto_kernel=false）"
           fi
           echo "网络模式: ${NETWORK_SETTINGS}"
           if [ "$NETWORK_SETTINGS" = "static" ]; then
