@@ -19,9 +19,9 @@
 | `ophub_board` | 仅 `ophub` 填写，ophub `model_database.conf` 的 BOARD 列（当前列出 s905l3 系列） |
 | `rootfs_size` | `1024` / `2048` / `4096` / `custom`，单位 MB，下限 1024（ophub 硬性要求） |
 | `custom_rootfs_size` | 仅 `custom` 填写，整数 1024–16384 |
-| `network_settings` | `static` / `dhcp`，默认 `dhcp` |
-| `ipaddr` | 管理 IP，`static` 时生效，默认 `192.168.1.1` |
-| `gateway` | 默认网关，`static` 时生效，默认 `192.168.1.1` |
+| `network_settings` | LAN 口 DHCP：`dhcp`（主路由，LAN 提供 DHCP）/ `static`（旁路由，LAN 静态 IP 且关闭 DHCP），默认 `dhcp` |
+| `ipaddr` | LAN 管理 IP，两种模式均生效，默认 `192.168.1.1` |
+| `gateway` | 默认网关（旁路由填主路由 IP），两种模式均生效，默认 `192.168.1.1` |
 
 完成后固件同时上传为 Artifact 与 Release，自动保留最近 8 个 Release。
 
@@ -53,10 +53,12 @@ ophub 分支使用官方 `armsr/armv8` 通用 rootfs（全源码编译产物）�
 
 ### 网络注入
 
-两分支共用同一套运行时生成的最小 `uci-defaults/99-lan-init`（不引入 iStoreOS 的 `99-custom.sh` 或品牌内容）：
+两分支共用同一套运行时生成的最小 `uci-defaults/99-lan-init`（不引入 iStoreOS 的 `99-custom.sh` 或品牌内容）。LAN 口始终为静态 IP：`network.lan.proto=static`、`ipaddr`、`netmask=255.255.255.0`、`gateway`、`dns=223.5.5.5`；`network_settings` 只决定 LAN 是否作为 DHCP 服务器：
 
-- `static`：`network.lan.proto=static`、`ipaddr`、`netmask=255.255.255.0`、`gateway`、`dns=223.5.5.5`
-- `dhcp`：`network.lan.proto=dhcp`，忽略 `ipaddr`/`gateway`
+- `dhcp`（主路由）：保持 `dhcp.lan` 默认开启（删除可能存在的 `ignore`，地址池 `start=100 / limit=150` 自动跟随 LAN 同网段）
+- `static`（旁路由）：`dhcp.lan.ignore=1`、`dhcpv6=disabled`、`ra=disabled`，关闭 LAN 的 DHCP / DHCPv6 / RA，由主路由统一分配地址
+
+无论哪种模式，WAN 口永久关闭 DHCP 服务器（`dhcp.wan.ignore=1`，`dhcp.wan6` 的 `ignore` / `dhcpv6` / `ra` 一并关闭）；WAN 作为 DHCP 客户端从上级拿地址不受影响。
 
 ophub 分支不传 `openwrt_ip`，网络配置完全由上述脚本控制，避免网关无法设置。
 

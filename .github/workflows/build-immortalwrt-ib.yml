@@ -308,7 +308,7 @@ on:
         default: ''
         type: string
       network_settings:
-        description: '7、初始网络模式'
+        description: '7、LAN 口 DHCP（dhcp=主路由，LAN 提供 DHCP；static=旁路由，LAN 静态 IP 且关闭 DHCP）'
         required: true
         default: 'dhcp'
         type: choice
@@ -316,12 +316,12 @@ on:
           - static
           - dhcp
       ipaddr:
-        description: '8、管理 IP（network_settings=static 时必填）'
+        description: '8、LAN 管理 IP（两种模式均生效）'
         required: true
         default: '192.168.1.1'
         type: string
       gateway:
-        description: '9、默认网关（network_settings=static 时必填）'
+        description: '9、默认网关（旁路由填主路由 IP）'
         required: true
         default: '192.168.1.1'
         type: string
@@ -379,17 +379,13 @@ jobs:
           FINAL_SIZE="$ROOTFS_SIZE"
         fi
 
-        if [ "$NETWORK_SETTINGS" = "static" ]; then
-          if ! printf '%s\n' "$IPADDR" | grep -qE "$IPV4_RE"; then
-            echo "::error::管理 IP 不是合法 IPv4: $IPADDR"
-            exit 1
-          fi
-          if ! printf '%s\n' "$GATEWAY" | grep -qE "$IPV4_RE"; then
-            echo "::error::默认网关不是合法 IPv4: $GATEWAY"
-            exit 1
-          fi
-        else
-          echo "::notice::dhcp 模式下 ipaddr 与 gateway 不生效"
+        if ! printf '%s\n' "$IPADDR" | grep -qE "$IPV4_RE"; then
+          echo "::error::LAN 管理 IP 不是合法 IPv4: $IPADDR"
+          exit 1
+        fi
+        if ! printf '%s\n' "$GATEWAY" | grep -qE "$IPV4_RE"; then
+          echo "::error::默认网关不是合法 IPv4: $GATEWAY"
+          exit 1
         fi
 
         if [ "$VERSION" = "latest" ]; then
@@ -466,25 +462,37 @@ jobs:
         set -e
         mkdir -p custom-files/etc/uci-defaults
         TARGET=custom-files/etc/uci-defaults/99-lan-init
-        if [ "$NETWORK_SETTINGS" = "static" ]; then
-          cat > "$TARGET" <<EOF
+        cat > "$TARGET" <<EOF
         #!/bin/sh
         uci set network.lan.proto='static'
         uci set network.lan.ipaddr='${IPADDR}'
         uci set network.lan.netmask='255.255.255.0'
         uci set network.lan.gateway='${GATEWAY}'
         uci set network.lan.dns='223.5.5.5'
-        uci commit network
-        exit 0
+        EOF
+        if [ "$NETWORK_SETTINGS" = "dhcp" ]; then
+          cat >> "$TARGET" <<'EOF'
+        uci -q delete dhcp.lan.ignore
+        uci -q delete dhcp.lan.dhcpv6
+        uci -q delete dhcp.lan.ra
         EOF
         else
-          cat > "$TARGET" <<'EOF'
-        #!/bin/sh
-        uci set network.lan.proto='dhcp'
-        uci commit network
-        exit 0
+          cat >> "$TARGET" <<'EOF'
+        uci set dhcp.lan.ignore='1'
+        uci set dhcp.lan.dhcpv6='disabled'
+        uci set dhcp.lan.ra='disabled'
         EOF
         fi
+        cat >> "$TARGET" <<'EOF'
+        # WAN 口永久关闭 DHCP 服务器（含 IPv6）
+        uci -q set dhcp.wan.ignore='1'
+        uci -q set dhcp.wan6.ignore='1'
+        uci -q set dhcp.wan6.dhcpv6='disabled'
+        uci -q set dhcp.wan6.ra='disabled'
+        uci commit network
+        uci commit dhcp
+        exit 0
+        EOF
         chmod 755 "$TARGET"
         cat "$TARGET"
 
@@ -589,12 +597,15 @@ jobs:
           if [ "${{ inputs.device_type }}" = "ophub" ]; then
             echo "ophub 内核: ${OPHUB_KERNEL}（与官方固件同主线，auto_kernel=false）"
           fi
-          echo "网络模式: ${NETWORK_SETTINGS}"
-          if [ "$NETWORK_SETTINGS" = "static" ]; then
-            echo "管理 IP: ${IPADDR}"
-            echo "默认网关: ${GATEWAY}"
-            echo "DNS: 223.5.5.5"
+          if [ "$NETWORK_SETTINGS" = "dhcp" ]; then
+            echo "LAN 模式: 主路由（LAN 静态 IP + 提供 DHCP）"
+          else
+            echo "LAN 模式: 旁路由（LAN 静态 IP + 关闭 DHCP）"
           fi
+          echo "管理 IP: ${IPADDR}"
+          echo "默认网关: ${GATEWAY}"
+          echo "DNS: 223.5.5.5"
+          echo "WAN DHCP 服务器: 永久关闭"
           echo "默认包: 官方默认包 + 5 个 LuCI 中文语言包 + bash / luci-app-diskman（与 ImmortalWrt-Builder 一致）"
           echo "构建时间: $(date +"%Y年%m月%d日%H时%M分")"
         } > release.txt
