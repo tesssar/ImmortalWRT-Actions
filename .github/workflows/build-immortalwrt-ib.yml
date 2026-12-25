@@ -515,11 +515,10 @@ jobs:
         # 默认只经 default-settings-chn 带入 luci-i18n-base-zh-cn；补齐官方固件其余中文语言包，
         # 并预装与 ImmortalWrt-Builder 一致的 bash 与 luci-app-diskman
         #
-        # OpenClash TPROXY 所需内核模块（不需要 OpenClash 时可清空此变量，详见 README）：
+        # OpenClash nftables 模式 TPROXY 内核模块（不需要 OpenClash 时可清空此变量，详见 README）：
         #   kmod-nf-tproxy  提供 nf_tproxy_ipv4/ipv6，是 kmod-nft-tproxy 的必需依赖
         #   kmod-nft-tproxy 提供 nft_tproxy（OpenClash nftables 模式）
-        #   kmod-ipt-tproxy 提供 xt_TPROXY（OpenClash iptables 兼容模式）
-        TPROXY_PACKAGES="kmod-nf-tproxy kmod-nft-tproxy kmod-ipt-tproxy"
+        TPROXY_PACKAGES="kmod-nf-tproxy kmod-nft-tproxy"
         echo "TPROXY_PACKAGES=${TPROXY_PACKAGES}" >> "$GITHUB_ENV"
         MAKE_ARGS=(
           image
