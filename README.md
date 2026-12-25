@@ -1,6 +1,6 @@
 # ImmortalWRT-Actions
 
-基于 ImmortalWrt 官方预编译素材的 GitHub Actions 分钟级客制化出包模板。只自定义 **rootfs 分区大小**、**LAN 初始网络配置**，并在 official 分支补齐 **LuCI 中文语言包**、预装 `bash` 与 `luci-app-diskman`（与全源码构建对齐）；不编译源码、不改内核。
+基于 ImmortalWrt 官方预编译素材的 GitHub Actions 分钟级客制化出包模板。只自定义 **rootfs 分区大小**、**LAN 初始网络配置**，并在 official 分支补齐 **LuCI 中文语言包**、预装 `bash` 与 `luci-app-diskman`（与全源码构建对齐）以及 **OpenClash 所需的 TPROXY 内核模块**；不编译源码、不改内核。
 
 - 官方支持设备（如 NanoPi R2S）：官方 ImageBuilder 直出 sysupgrade 固件。
 - ophub 支持但官方不支持的盒子（如 s905l3a 系列）：官方通用 `armsr/armv8` rootfs + [ophub/amlogic-s9xxx-openwrt](https://github.com/ophub/amlogic-s9xxx-openwrt) 打包 `.img.gz`。
@@ -41,8 +41,16 @@ https://downloads.immortalwrt.org/releases/25.12.2/targets/rockchip/armv8/immort
 
 - 中文语言包（对齐官方固件默认包）：`luci-i18n-package-manager-zh-cn`（Software → 软件包）、`luci-i18n-firewall-zh-cn`、`luci-i18n-cpufreq-zh-cn`、`luci-i18n-attendedsysupgrade-zh-cn`
 - 常用工具（与 [ImmortalWrt-Builder](https://github.com/tesssar/ImmortalWrt-Builder) 的 `scripts/default-packages.sh` 一致）：`bash`、`luci-app-diskman` 及其语言包 `luci-i18n-diskman-zh-cn`
+- **OpenClash TPROXY 内核模块**（`TPROXY_PACKAGES` 变量，方便整组删减）：
+  - `kmod-nf-tproxy`：提供 `nf_tproxy_ipv4` / `nf_tproxy_ipv6`，是 `kmod-nft-tproxy` 的**必需依赖**
+  - `kmod-nft-tproxy`：提供 `nft_tproxy`，OpenClash nftables 模式必需（否则报 `【nft_tproxy】模块未找到，如遇到异常请检查您的固件依赖！`）
+  - `kmod-ipt-tproxy`：提供 `xt_TPROXY`，供 OpenClash iptables 兼容模式使用
 
-ophub 分支使用官方 `armsr/armv8` 通用 rootfs（全源码编译产物），已自带全部中文语言包，且不额外预装上述工具，不受影响。
+> **为什么三个一起预装**：只装 `kmod-nft-tproxy` 会缺少 `nf_tproxy_ipv4/ipv6` 符号而加载失败（`Unknown symbol nf_tproxy_laddr4` 等），OpenClash 仍会报「模块未找到」。三个包均为小体积内核模块，刷机后即可直接安装 OpenClash，无需再补依赖；本仓库**不预装 OpenClash 本体及其核心**，请按 OpenClash 官方方式另行安装。若还需 TUN 模式或 fullcone NAT，可自行在 `PACKAGES` 中追加 `kmod-tun`、`kmod-nft-fullcone`。
+
+**如何删减**：不需要 OpenClash 时，编辑 `.github/workflows/build-immortalwrt-ib.yml`，将「下载官方 ImageBuilder 并生成固件」步骤中的 `TPROXY_PACKAGES="..."` 改为 `TPROXY_PACKAGES=""`（或删除该行并把 `PACKAGES` 中的 `${TPROXY_PACKAGES}` 去掉）即可；Release 说明也会随之显示 `OpenClash TPROXY 模块: 无`。反之，若删减后要用 OpenClash，请先 `apk add kmod-nf-tproxy kmod-nft-tproxy kmod-ipt-tproxy`。
+
+ophub 分支使用官方 `armsr/armv8` 通用 rootfs（全源码编译产物），已自带全部中文语言包，且不额外预装上述工具与 TPROXY 模块，不受影响；由于打包时会替换内核模块，事后从官方源安装 `kmod-*` 易因内核版本不匹配失败，需要 OpenClash 建议优先使用 official 分支。
 
 ### ophub 设备与大小、内核约定
 

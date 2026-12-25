@@ -514,11 +514,18 @@ jobs:
         # ImageBuilder 的 make image 不读取 .config 中已选中的 CONFIG_PACKAGE_*=y，
         # 默认只经 default-settings-chn 带入 luci-i18n-base-zh-cn；补齐官方固件其余中文语言包，
         # 并预装与 ImmortalWrt-Builder 一致的 bash 与 luci-app-diskman
+        #
+        # OpenClash TPROXY 所需内核模块（不需要 OpenClash 时可清空此变量，详见 README）：
+        #   kmod-nf-tproxy  提供 nf_tproxy_ipv4/ipv6，是 kmod-nft-tproxy 的必需依赖
+        #   kmod-nft-tproxy 提供 nft_tproxy（OpenClash nftables 模式）
+        #   kmod-ipt-tproxy 提供 xt_TPROXY（OpenClash iptables 兼容模式）
+        TPROXY_PACKAGES="kmod-nf-tproxy kmod-nft-tproxy kmod-ipt-tproxy"
+        echo "TPROXY_PACKAGES=${TPROXY_PACKAGES}" >> "$GITHUB_ENV"
         MAKE_ARGS=(
           image
           "PROFILE=${DEVICE_PROFILE}"
           "FILES=${GITHUB_WORKSPACE}/custom-files"
-          "PACKAGES=luci-i18n-package-manager-zh-cn luci-i18n-firewall-zh-cn luci-i18n-cpufreq-zh-cn luci-i18n-attendedsysupgrade-zh-cn luci-i18n-diskman-zh-cn bash luci-app-diskman"
+          "PACKAGES=luci-i18n-package-manager-zh-cn luci-i18n-firewall-zh-cn luci-i18n-cpufreq-zh-cn luci-i18n-attendedsysupgrade-zh-cn luci-i18n-diskman-zh-cn bash luci-app-diskman ${TPROXY_PACKAGES}"
           "EXTRA_IMAGE_NAME=${FINAL_SIZE}m-${NETWORK_SETTINGS}"
         )
         if [ "${HAS_FIXED_PARTITION:-0}" = "1" ]; then
@@ -607,6 +614,7 @@ jobs:
           echo "DNS: 223.5.5.5"
           echo "WAN DHCP 服务器: 永久关闭"
           echo "默认包: 官方默认包 + 5 个 LuCI 中文语言包 + bash / luci-app-diskman（与 ImmortalWrt-Builder 一致）"
+          echo "OpenClash TPROXY 模块: ${TPROXY_PACKAGES:-无}"
           echo "构建时间: $(date +"%Y年%m月%d日%H时%M分")"
         } > release.txt
         cat release.txt
