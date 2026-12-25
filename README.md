@@ -11,8 +11,6 @@ A GitHub Actions template that builds customized ImmortalWrt firmware in minutes
 - **Officially supported devices** (e.g. NanoPi R2S): official ImageBuilder produces `sysupgrade` firmware directly.
 - **ophub-supported boxes without official support** (e.g. s905l3a series): official generic `armsr/armv8` rootfs repackaged with [ophub/amlogic-s9xxx-openwrt](https://github.com/ophub/amlogic-s9xxx-openwrt) into `.img.gz`.
 
-Full source builds (~73 minutes) remain in [tesssar/ImmortalWrt-Builder](https://github.com/tesssar/ImmortalWrt-Builder). The two repositories are independent.
-
 ## Contents
 
 - [Usage](#usage)

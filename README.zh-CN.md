@@ -11,8 +11,6 @@
 - **官方支持设备**（如 NanoPi R2S）：官方 ImageBuilder 直出 `sysupgrade` 固件。
 - **ophub 支持但官方不支持的盒子**（如 s905l3a 系列）：官方通用 `armsr/armv8` rootfs + [ophub/amlogic-s9xxx-openwrt](https://github.com/ophub/amlogic-s9xxx-openwrt) 打包为 `.img.gz`。
 
-全源码编译（约 73 分钟）仍由 [tesssar/ImmortalWrt-Builder](https://github.com/tesssar/ImmortalWrt-Builder) 承担，本仓库与之独立、互不改动。
-
 ## 目录
 
 - [使用方法](#使用方法)
